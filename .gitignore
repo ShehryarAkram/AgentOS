@@ -1,21 +1,8 @@
-# Environment and secrets
 .env
-
-# Python environments and caches
 .venv/
 venv/
 __pycache__/
 *.py[cod]
 *.log
-
-# Generated application dependencies and environments
-workspace/.venv/
-workspace/node_modules/
-
-# Local runtime data
-memory/
 data/chats.json
-data/projects.json
-
-# Generated project workspace
 workspace/
