@@ -58,8 +58,6 @@ run.bat
 
 ## macOS Setup
 
-Ollama provides a macOS application and also exposes the `ollama` command. Then use the Linux commands:
-
 ```bash
 ollama pull huihui_ai/qwen3-abliterated:8b-v2
 ollama list
@@ -67,6 +65,7 @@ python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
+ollama serve
 ./run.sh
 ```
 
@@ -147,8 +146,6 @@ Check AgentOS APIs:
 curl http://localhost:5000/api/models
 curl http://localhost:5000/api/roles
 ```
-
-If port `5000` is busy, stop the existing process or change the port in `app.py` and `run.sh`.
 
 If no model is found, start Ollama and pull a model:
 
