@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgentOS</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg0:#08080f;--bg1:#0e0e1a;--bg2:#13131f;--bg3:#1b1b2d;--bg4:#222235;
+  --b1:#252538;--b2:#30304a;
+  --acc:#6c5ce7;--ah:#8b7cf6;--a2:#00cec9;--a3:#fd79a8;--a4:#fdcb6e;
+  --gr:#00b894;--rd:#e17055;
+  --t1:#eeeef5;--t2:#9999bb;--t3:#55556a;
+  --mono:'JetBrains Mono',monospace;--sans:'Outfit',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg0);color:var(--t1);font-family:var(--sans);display:flex;font-size:14px}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:var(--b2);border-radius:2px}
+
+/* ── LEFT SIDEBAR ── */
+.sidebar{width:230px;background:var(--bg1);border-right:1px solid var(--b1);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden}
+.logo{padding:14px 14px 10px;border-bottom:1px solid var(--b1);display:flex;align-items:center;gap:8px}
+.logo-icon{width:30px;height:30px;background:linear-gradient(135deg,var(--acc),var(--a2));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.logo h1{font-size:16px;font-weight:800;letter-spacing:-.3px}
+.logo-v{font-size:10px;color:var(--t3);font-family:var(--mono)}
+.new-chat-btn{margin:10px;padding:8px;background:var(--acc);border:none;border-radius:8px;color:#fff;font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:6px}
+.new-chat-btn:hover{background:var(--ah)}
+.sb-section{padding:6px 10px 4px;font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:1.5px}
+.sb-scroll{flex:1;overflow-y:auto;padding-bottom:8px}
+.chat-row{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:0;cursor:pointer;transition:background .12s;position:relative}
+.chat-row:hover{background:var(--bg3)}
+.chat-row.active{background:var(--bg4)}
+.chat-row.active::before{content:'';position:absolute;left:0;top:15%;bottom:15%;width:2px;background:var(--acc);border-radius:1px}
+.chat-row-icon{font-size:13px;flex-shrink:0}
+.chat-row-name{flex:1;font-size:12px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-row.active .chat-row-name{color:var(--t1)}
+.chat-del{opacity:0;background:none;border:none;color:var(--t3);font-size:12px;cursor:pointer;padding:2px 4px;border-radius:3px}
+.chat-row:hover .chat-del{opacity:1}
+.chat-del:hover{color:var(--a3)}
+.sb-footer{padding:10px;border-top:1px solid var(--b1)}
+.model-pill{background:var(--bg3);border:1px solid var(--b2);border-radius:7px;padding:7px 9px}
+.model-pill-label{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:1px}
+.model-pill-val{font-size:11px;font-family:var(--mono);color:var(--a2);display:flex;align-items:center;gap:5px;margin-top:3px}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--gr);animation:pulse 2s infinite;flex-shrink:0}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ── MAIN ── */
+.main{flex:1;display:flex;overflow:hidden}
+
+/* ── CHAT COLUMN ── */
+.chat-col{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.chat-header{padding:11px 18px;border-bottom:1px solid var(--b1);background:var(--bg1);display:flex;align-items:center;gap:10px;flex-shrink:0}
+.chat-header-title{flex:1;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.role-badge{display:flex;align-items:center;gap:5px;background:var(--bg3);border:1px solid var(--b2);border-radius:20px;padding:3px 10px;font-size:11px;cursor:pointer;transition:all .15s}
+.role-badge:hover{border-color:var(--acc);color:var(--ah)}
+.hdr-btn{background:var(--bg3);border:1px solid var(--b2);border-radius:7px;color:var(--t2);padding:4px 10px;font-size:11px;cursor:pointer;transition:all .15s;font-family:var(--sans)}
+.hdr-btn:hover{border-color:var(--acc);color:var(--acc)}
+
+/* messages */
+.chat-msgs{flex:1;overflow-y:auto;padding:20px 18px}
+.chat-msgs-inner{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+
+.msg{animation:fu .18s ease}
+@keyframes fu{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.msg-hdr{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.avatar{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.avatar.user{background:linear-gradient(135deg,var(--acc),#a855f7);color:#fff}
+.avatar.agent{background:var(--bg3);border:1px solid var(--b2);font-size:14px}
+.msg-sender{font-size:12px;font-weight:600;color:var(--t2)}
+.msg-time{font-size:10px;color:var(--t3);font-family:var(--mono);margin-left:auto}
+.msg-body{margin-left:34px}
+
+/* text rendering */
+.rtext{font-size:13px;line-height:1.75;color:var(--t1)}
+.rtext p{margin-bottom:8px}.rtext p:last-child{margin-bottom:0}
+.rtext strong{font-weight:700}.rtext em{color:var(--t2)}
+.rtext h1,.rtext h2,.rtext h3{margin:12px 0 5px;font-weight:700}
+.rtext h2{font-size:14px}.rtext h3{font-size:13px;color:var(--t2)}
+.rtext ul,.rtext ol{margin:5px 0 5px 18px}.rtext li{margin-bottom:3px}
+.rtext code{background:var(--bg3);border:1px solid var(--b1);border-radius:4px;padding:1px 5px;font-family:var(--mono);font-size:12px;color:var(--a2)}
+.code-blk{background:var(--bg1);border:1px solid var(--b1);border-radius:9px;margin:10px 0;overflow:hidden}
+.code-hdr{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:var(--bg3);border-bottom:1px solid var(--b1)}
+.code-lang{font-family:var(--mono);font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.5px}
+.code-copy{background:none;border:1px solid var(--b1);border-radius:4px;color:var(--t3);font-size:10px;padding:2px 7px;cursor:pointer;font-family:var(--mono);transition:all .15s}
+.code-copy:hover{border-color:var(--a2);color:var(--a2)}
+.code-blk pre{padding:12px;overflow-x:auto}
+.code-blk pre code{background:none;border:none;padding:0;font-size:12px;color:var(--t1);line-height:1.6}
+
+/* tool card */
+.tool-card{background:var(--bg3);border:1px solid var(--b1);border-left:3px solid var(--acc);border-radius:8px;margin:7px 0;overflow:hidden}
+.tool-card-hdr{display:flex;align-items:center;gap:8px;padding:7px 11px;cursor:pointer}
+.tcname{font-size:11px;font-family:var(--mono);color:var(--ah);flex:1}
+.tcstatus{font-size:11px;color:var(--gr);font-family:var(--mono)}
+.tctog{font-size:10px;color:var(--t3);transition:transform .2s}
+.tool-card.collapsed .tctog{transform:rotate(-90deg)}
+.tool-card-body{padding:9px 11px;font-family:var(--mono);font-size:11px;color:var(--t2);white-space:pre-wrap;word-break:break-all;max-height:220px;overflow-y:auto;line-height:1.5}
+.tool-card.collapsed .tool-card-body{display:none}
+
+/* thinking */
+.thinking{display:flex;align-items:center;gap:8px;padding:6px 0;color:var(--t3);font-size:12px;font-family:var(--mono)}
+.dots span{display:inline-block;width:4px;height:4px;background:var(--acc);border-radius:50%;animation:bd 1.2s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+@keyframes bd{0%,100%{transform:translateY(0);opacity:.3}50%{transform:translateY(-4px);opacity:1}}
+
+/* pipeline suggestion banner */
+.suggest-banner{background:rgba(108,92,231,.12);border:1px solid rgba(108,92,231,.35);border-radius:10px;padding:12px 14px;margin-top:8px}
+.suggest-banner p{font-size:13px;color:var(--t2);margin-bottom:10px}
+.suggest-actions{display:flex;gap:8px}
+.sb-yes{background:var(--acc);border:none;border-radius:7px;color:#fff;padding:7px 16px;font-family:var(--sans);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s}
+.sb-yes:hover{background:var(--ah)}
+.sb-no{background:none;border:1px solid var(--b2);border-radius:7px;color:var(--t2);padding:7px 14px;font-family:var(--sans);font-size:12px;cursor:pointer;transition:all .15s}
+.sb-no:hover{border-color:var(--t2);color:var(--t1)}
+
+/* pipeline inline in chat */
+.pipeline-banner{background:var(--bg2);border:1px solid var(--b2);border-radius:10px;margin-top:10px;overflow:hidden}
+.pipeline-banner-top{background:var(--bg3);padding:10px 14px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--b1)}
+.pipeline-banner-top .ptitle{font-size:13px;font-weight:700;flex:1}
+.pipeline-banner-top .pstatus{font-size:11px;font-family:var(--mono);color:var(--t3)}
+.pipeline-body{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+
+/* step card */
+.step-card{border:1px solid var(--b1);border-radius:8px;overflow:hidden}
+.step-hdr{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--bg3)}
+.step-hdr-icon{font-size:16px}
+.step-hdr-name{font-size:12px;font-weight:700;flex:1}
+.step-badge{font-size:10px;font-family:var(--mono);padding:2px 7px;border-radius:4px}
+.step-badge.running{background:rgba(108,92,231,.25);color:var(--acc);animation:pulse 1.5s infinite}
+.step-badge.done{background:rgba(0,184,148,.15);color:var(--gr)}
+.step-badge.paused{background:rgba(253,203,110,.15);color:var(--a4)}
+.step-badge.skipped{background:rgba(85,85,106,.15);color:var(--t3)}
+.step-body{padding:10px 12px;background:var(--bg2)}
+.step-text{font-size:12px;line-height:1.7;color:var(--t2)}
+
+/* pause controls */
+.pause-controls{background:rgba(253,203,110,.08);border:1px solid rgba(253,203,110,.25);border-radius:8px;padding:10px 12px}
+.pause-controls p{font-size:12px;color:var(--t2);margin-bottom:8px}
+.pause-feedback{width:100%;background:var(--bg3);border:1px solid var(--b2);border-radius:7px;color:var(--t1);padding:7px 10px;font-family:var(--sans);font-size:12px;outline:none;margin-bottom:8px;resize:none}
+.pause-feedback:focus{border-color:var(--acc)}
+.pause-btns{display:flex;gap:7px}
+.pbtn{padding:6px 14px;border-radius:6px;font-family:var(--sans);font-size:12px;font-weight:600;cursor:pointer;border:1px solid var(--b2);background:var(--bg3);color:var(--t2);transition:all .15s}
+.pbtn:hover{border-color:var(--b2);color:var(--t1)}
+.pbtn.primary{background:var(--gr);border-color:var(--gr);color:#fff}
+.pbtn.primary:hover{opacity:.9}
+.pbtn.warn{border-color:var(--a4);color:var(--a4)}
+.pbtn.warn:hover{background:rgba(253,203,110,.1)}
+.pbtn.danger{border-color:var(--t3);color:var(--t3)}
+
+/* done banner */
+.done-banner{background:rgba(0,184,148,.1);border:1px solid rgba(0,184,148,.3);border-radius:8px;padding:10px 14px;display:flex;align-items:center;gap:10px}
+.done-banner .di{font-size:20px}
+.done-banner strong{display:block;font-size:13px;color:var(--gr)}
+.done-banner span{font-size:11px;color:var(--t2)}
+
+/* chat input */
+.chat-input-area{padding:10px 18px 14px;border-top:1px solid var(--b1);background:var(--bg1);flex-shrink:0}
+.chat-input-wrap{max-width:780px;margin:0 auto}
+.input-box{display:flex;gap:8px;align-items:flex-end;background:var(--bg2);border:1px solid var(--b2);border-radius:11px;padding:9px 11px;transition:border-color .2s}
+.input-box:focus-within{border-color:var(--acc)}
+#msg-input{flex:1;background:none;border:none;color:var(--t1);font-family:var(--sans);font-size:13px;resize:none;outline:none;min-height:20px;max-height:150px;line-height:1.55}
+#msg-input::placeholder{color:var(--t3)}
+.send-btn{width:30px;height:30px;border-radius:7px;background:var(--acc);border:none;color:#fff;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0}
+.send-btn:hover{background:var(--ah);transform:scale(1.05)}
+.send-btn:disabled{background:var(--b2);cursor:not-allowed;transform:none}
+.input-hint{font-size:10px;color:var(--t3);text-align:center;margin-top:5px;font-family:var(--mono)}
+
+/* ── WORKSPACE PANEL ── */
+.ws-panel{width:280px;background:var(--bg1);border-left:1px solid var(--b1);display:flex;flex-direction:column;flex-shrink:0}
+.ws-panel.collapsed{width:36px}
+.ws-toggle{width:36px;height:36px;background:none;border:none;border-bottom:1px solid var(--b1);color:var(--t3);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:color .15s;flex-shrink:0}
+.ws-toggle:hover{color:var(--t1)}
+.ws-header{padding:10px 12px 8px;border-bottom:1px solid var(--b1);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.ws-header h3{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--t3)}
+.ws-panel.collapsed .ws-header,.ws-panel.collapsed .ws-file-list,.ws-panel.collapsed .ws-editor,.ws-panel.collapsed .ws-tools{display:none}
+.ws-file-list{flex:1;overflow-y:auto;padding:6px}
+.ws-file{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:6px;cursor:pointer;transition:background .12s;font-size:11px;font-family:var(--mono);color:var(--t2)}
+.ws-file:hover{background:var(--bg3);color:var(--t1)}
+.ws-file.active{background:var(--bg4);color:var(--t1)}
+.ws-file-icon{font-size:12px;flex-shrink:0}
+.ws-file-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws-file-size{font-size:10px;color:var(--t3)}
+.ws-editor{display:none;flex-direction:column;flex:1;overflow:hidden}
+.ws-editor.show{display:flex}
+.ws-editor-top{padding:7px 10px;border-bottom:1px solid var(--b1);display:flex;align-items:center;gap:6px;flex-shrink:0}
+.ws-editor-file{font-size:11px;font-family:var(--mono);color:var(--t2);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws-editor-close{background:none;border:none;color:var(--t3);font-size:14px;cursor:pointer}
+.ws-code{flex:1;overflow:auto;background:var(--bg2)}
+.ws-code textarea{width:100%;height:100%;background:none;border:none;color:var(--t1);font-family:var(--mono);font-size:11px;line-height:1.6;padding:12px;outline:none;resize:none}
+.ws-editor-actions{padding:7px 10px;border-top:1px solid var(--b1);display:flex;gap:6px;flex-shrink:0}
+.ws-act{flex:1;padding:5px;border-radius:6px;font-family:var(--sans);font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--b2);background:var(--bg3);color:var(--t2);transition:all .15s;text-align:center}
+.ws-act:hover{border-color:var(--b2);color:var(--t1)}
+.ws-act.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.ws-act.primary:hover{background:var(--ah)}
+.ws-patch-input{padding:7px 10px;border-top:1px solid var(--b1);flex-shrink:0}
+.ws-patch-input textarea{width:100%;background:var(--bg3);border:1px solid var(--b2);border-radius:7px;color:var(--t1);padding:6px 9px;font-family:var(--sans);font-size:11px;resize:none;outline:none;transition:border-color .15s}
+.ws-patch-input textarea:focus{border-color:var(--acc)}
+.ws-tools{padding:8px;border-top:1px solid var(--b1);flex-shrink:0}
+.ws-tools-label{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.ws-tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.ws-tool-btn{padding:5px 7px;border-radius:6px;border:1px solid var(--b1);background:var(--bg3);color:var(--t2);font-family:var(--mono);font-size:10px;cursor:pointer;transition:all .15s;text-align:left}
+.ws-tool-btn:hover{border-color:var(--acc);color:var(--acc)}
+
+/* no chat */
+.no-chat{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--t2);text-align:center;padding:30px}
+.no-chat .big{font-size:42px}
+.no-chat h2{font-size:18px;font-weight:800;color:var(--t1)}
+.no-chat p{font-size:13px;line-height:1.6;max-width:320px}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(3px);z-index:100;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--bg2);border:1px solid var(--b2);border-radius:13px;width:400px;max-width:90vw;transform:translateY(8px);transition:transform .2s;overflow:hidden}
+.overlay.open .modal{transform:none}
+.modal-hdr{padding:14px 16px 11px;border-bottom:1px solid var(--b1);display:flex;align-items:center;justify-content:space-between}
+.modal-hdr h3{font-size:14px;font-weight:700}
+.mx{background:none;border:none;color:var(--t3);font-size:18px;cursor:pointer;padding:0 5px;border-radius:4px}
+.mx:hover{color:var(--t1);background:var(--bg3)}
+.modal-body{padding:14px 16px;max-height:55vh;overflow-y:auto}
+.modal-footer{padding:11px 16px;border-top:1px solid var(--b1);display:flex;justify-content:flex-end;gap:8px}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px}
+.field input,.field select{width:100%;background:var(--bg3);border:1px solid var(--b1);border-radius:7px;color:var(--t1);padding:8px 10px;font-family:var(--sans);font-size:13px;outline:none;transition:border-color .15s}
+.field input:focus,.field select:focus{border-color:var(--acc)}
+.btn{padding:7px 14px;border-radius:7px;font-family:var(--sans);font-size:13px;cursor:pointer;border:1px solid var(--b1);background:var(--bg3);color:var(--t2);font-weight:500;transition:all .15s}
+.btn:hover{color:var(--t1)}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.primary:hover{background:var(--ah)}
+.role-opt{display:flex;align-items:center;gap:9px;padding:9px 11px;background:var(--bg3);border:1px solid var(--b1);border-radius:8px;cursor:pointer;margin-bottom:6px;transition:all .15s}
+.role-opt:hover{border-color:var(--acc)}
+.role-opt.sel{border-color:var(--acc);background:var(--bg4)}
+.ro-icon{font-size:18px}
+.ro-name{font-size:13px;font-weight:600}
+.ro-desc{font-size:11px;color:var(--t2);margin-top:1px}
+</style>
+</head>
+<body>
+
+<!-- LEFT SIDEBAR -->
+<div class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    <div><h1>AgentOS</h1><div class="logo-v">v5</div></div>
+  </div>
+  <button class="new-chat-btn" onclick="openNewChat()">+ New Chat</button>
+  <div class="sb-section">Conversations</div>
+  <div class="sb-scroll" id="sb-scroll"></div>
+  <div class="sb-footer">
+    <div class="model-pill">
+      <div class="model-pill-label">Active Model</div>
+      <div class="model-pill-val"><span class="dot"></span><span id="model-label">detecting...</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <!-- CHAT COLUMN -->
+  <div class="chat-col" id="chat-col">
+    <div class="no-chat" id="no-chat">
+      <div class="big">⚡</div>
+      <h2>AgentOS v5</h2>
+      <p>Start a conversation. Describe any idea and I'll offer to build it, or just chat and work things out first.</p>
+      <button class="btn primary" onclick="openNewChat()">Start a Chat</button>
+    </div>
+  </div>
+
+  <!-- WORKSPACE PANEL -->
+  <div class="ws-panel collapsed" id="ws-panel">
+    <button class="ws-toggle" onclick="toggleWorkspace()" title="Toggle workspace">◀</button>
+    <div class="ws-header"><h3>Workspace</h3><button class="hdr-btn" onclick="refreshWorkspace()" style="font-size:10px;padding:2px 7px">⟳</button></div>
+    <div class="ws-file-list" id="ws-file-list"></div>
+    <div class="ws-editor" id="ws-editor">
+      <div class="ws-editor-top">
+        <span class="ws-editor-file" id="ws-editor-file">file.py</span>
+        <button class="ws-editor-close" onclick="closeEditor()">×</button>
+      </div>
+      <div class="ws-code"><textarea id="ws-code-area" spellcheck="false"></textarea></div>
+      <div class="ws-patch-input">
+        <textarea id="ws-patch-text" placeholder="Describe a change... e.g. 'add dark mode toggle'" rows="2"></textarea>
+      </div>
+      <div class="ws-editor-actions">
+        <button class="ws-act" onclick="patchFile()">🤖 AI Fix</button>
+        <button class="ws-act primary" onclick="saveFile()">💾 Save</button>
+      </div>
+    </div>
+    <div class="ws-tools">
+      <div class="ws-tools-label">Create Document</div>
+      <div class="ws-tool-grid">
+        <button class="ws-tool-btn" onclick="createDoc('docx')">📝 Word</button>
+        <button class="ws-tool-btn" onclick="createDoc('pdf')">📄 PDF</button>
+        <button class="ws-tool-btn" onclick="createDoc('xlsx')">📊 Excel</button>
+        <button class="ws-tool-btn" onclick="createDoc('pptx')">📽 Slides</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: New Chat -->
+<div class="overlay" id="modal-new-chat">
+  <div class="modal">
+    <div class="modal-hdr"><h3>New Chat</h3><button class="mx" onclick="closeModal('modal-new-chat')">×</button></div>
+    <div class="modal-body">
+      <div class="field"><label>Name</label><input id="nc-name" placeholder="My Chat"></div>
+      <div class="field"><label>Agent Role</label><div id="nc-roles"></div></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-new-chat')">Cancel</button>
+      <button class="btn primary" onclick="submitNewChat()">Create</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+const S = {
+  chats: [], models: [], roles: {},
+  activeChatId: null,
+  streamingChats: new Set(),
+  wsOpen: false,
+  wsActiveFile: null,
+  activePipelineRunId: null,
+  selectedRole: 'general',
+};
+
+const ROLES = {
+  general:    {icon:'⚡',name:'Assistant',    desc:'General — handles anything'},
+  coder:      {icon:'💻',name:'Coder',         desc:'Focused on writing code'},
+  logic:      {icon:'🧠',name:'Planner',       desc:'Architecture & design'},
+  researcher: {icon:'🔍',name:'Researcher',    desc:'Web search & info gathering'},
+  reviewer:   {icon:'🔎',name:'Reviewer',      desc:'Code review & debugging'},
+};
+
+const EXT_ICONS = {'.py':'🐍','.js':'🟨','.ts':'🔷','.jsx':'⚛','.tsx':'⚛',
+  '.html':'🌐','.css':'🎨','.json':'{}','.md':'📝','.txt':'📄',
+  '.docx':'📝','.pdf':'📄','.xlsx':'📊','.pptx':'📽','.db':'🗄','.sql':'🗄'};
+
+// ── Init ───────────────────────────────────────────────────────────────────
+async function init() {
+  await Promise.all([loadChats(), loadModels()]);
+  renderSidebar();
+}
+
+async function loadChats()  { try{ S.chats  = await api('GET','/api/chats'); }catch(e){} }
+async function loadModels() {
+  try {
+    S.models = await api('GET','/api/models');
+    S.roles  = await api('GET','/api/roles');
+    const best = S.models.find(m=>m.type==='local') || S.models[0];
+    document.getElementById('model-label').textContent = best ? best.id.split(':')[0] : 'none';
+  } catch(e){}
+}
+async function api(method, url, body) {
+  const o={method,headers:{'Content-Type':'application/json'}};
+  if(body) o.body=JSON.stringify(body);
+  return (await fetch(url,o)).json();
+}
+
+// ── Sidebar ────────────────────────────────────────────────────────────────
+function renderSidebar() {
+  const el = document.getElementById('sb-scroll');
+  if(S.chats.length===0){
+    el.innerHTML=`<div style="padding:14px;font-size:12px;color:var(--t3);text-align:center">No chats yet</div>`;
+    return;
+  }
+  el.innerHTML = S.chats.slice().reverse().map(c=>{
+    const r = ROLES[c.role]||ROLES.general;
+    const streaming = S.streamingChats.has(c.id);
+    return `<div class="chat-row ${c.id===S.activeChatId?'active':''}" onclick="openChat('${c.id}')">
+      <span class="chat-row-icon">${r.icon}</span>
+      <span class="chat-row-name">${esc(c.name)}</span>
+      ${streaming?`<span style="color:var(--acc);font-size:9px;animation:pulse 1s infinite">●</span>`:''}
+      <button class="chat-del" onclick="delChat(event,'${c.id}')">×</button>
+    </div>`;
+  }).join('');
+}
+
+// ── Chat management ────────────────────────────────────────────────────────
+function openNewChat() {
+  S.selectedRole = 'general';
+  document.getElementById('nc-name').value = '';
+  document.getElementById('nc-roles').innerHTML = Object.entries(ROLES).map(([r,m])=>
+    `<div class="role-opt ${r==='general'?'sel':''}" onclick="selRole('${r}',this)">
+      <span class="ro-icon">${m.icon}</span>
+      <div><div class="ro-name">${m.name}</div><div class="ro-desc">${m.desc}</div></div>
+    </div>`
+  ).join('');
+  openModal('modal-new-chat');
+}
+
+function selRole(r, el) {
+  S.selectedRole=r;
+  document.querySelectorAll('.role-opt').forEach(e=>e.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+async function submitNewChat() {
+  const name = document.getElementById('nc-name').value.trim()||'New Chat';
+  const c = await api('POST','/api/chats',{name,role:S.selectedRole});
+  S.chats.push(c);
+  closeModal('modal-new-chat');
+  await openChat(c.id);
+}
+
+async function openChat(id) {
+  S.activeChatId = id;
+  renderSidebar();
+  const chat = await api('GET',`/api/chats/${id}`);
+  const idx = S.chats.findIndex(c=>c.id===id);
+  if(idx>=0) S.chats[idx]=chat;
+  renderChatView(chat);
+  loadChatHistory(chat);
+}
+
+async function delChat(e, id) {
+  e.stopPropagation();
+  if(!confirm('Delete this chat?')) return;
+  await api('DELETE',`/api/chats/${id}`);
+  S.chats = S.chats.filter(c=>c.id!==id);
+  if(S.activeChatId===id){ S.activeChatId=null; showNoChatView(); }
+  renderSidebar();
+}
+
+function showNoChatView() {
+  document.getElementById('chat-col').innerHTML = `
+    <div class="no-chat" id="no-chat">
+      <div class="big">⚡</div><h2>AgentOS v5</h2>
+      <p>Start a conversation. Describe any idea and I'll offer to build it.</p>
+      <button class="btn primary" onclick="openNewChat()">Start a Chat</button>
+    </div>`;
+}
+
+// ── Chat view rendering ────────────────────────────────────────────────────
+function renderChatView(chat) {
+  const r = ROLES[chat.role]||ROLES.general;
+  document.getElementById('chat-col').innerHTML = `
+    <div class="chat-header">
+      <div class="chat-header-title">${esc(chat.name)}</div>
+      <div class="role-badge" onclick="cycleRole()">${r.icon} ${r.name}</div>
+      <button class="hdr-btn" onclick="toggleWorkspace()">📁 Files</button>
+    </div>
+    <div class="chat-msgs" id="chat-msgs"><div class="chat-msgs-inner" id="msgs"></div></div>
+    <div class="chat-input-area">
+      <div class="chat-input-wrap">
+        <div class="input-box">
+          <textarea id="msg-input" placeholder="Message ${r.name}... describe an idea to build, or just chat" rows="1"></textarea>
+          <button class="send-btn" id="send-btn" onclick="sendMsg()">↑</button>
+        </div>
+        <div class="input-hint">Enter to send · Shift+Enter for newline</div>
+      </div>
+    </div>`;
+
+  const ta = document.getElementById('msg-input');
+  ta.addEventListener('input',function(){this.style.height='auto';this.style.height=Math.min(this.scrollHeight,150)+'px';});
+  ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}});
+  if(S.streamingChats.has(chat.id)) document.getElementById('send-btn').disabled=true;
+}
+
+function loadChatHistory(chat) {
+  const msgs = document.getElementById('msgs');
+  if(!msgs) return;
+  if(!(chat.history||[]).length) {
+    const r=ROLES[chat.role]||ROLES.general;
+    msgs.innerHTML=`<div style="text-align:center;padding:50px 20px;color:var(--t2)">
+      <div style="font-size:36px;margin-bottom:10px">${r.icon}</div>
+      <div style="font-size:15px;font-weight:700;color:var(--t1)">${r.name}</div>
+      <div style="font-size:12px;margin-top:5px">${r.desc}</div>
+    </div>`;
+    return;
+  }
+  chat.history.forEach(m=>appendMsg(m.role,m.content,false));
+  scrollMsgs();
+}
+
+// ── Messaging ──────────────────────────────────────────────────────────────
+function appendMsg(role, content, scroll=true) {
+  const msgs = document.getElementById('msgs');
+  if(!msgs) return null;
+  msgs.querySelector('[style*="text-align:center"]')?.remove();
+  const chat = S.chats.find(c=>c.id===S.activeChatId);
+  const r = ROLES[chat?.role]||ROLES.general;
+  const time = new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  const div = document.createElement('div');
+  div.className='msg';
+  div.innerHTML=`<div class="msg-hdr">
+    <div class="avatar ${role}">${role==='user'?'U':r.icon}</div>
+    <span class="msg-sender">${role==='user'?'You':r.name}</span>
+    <span class="msg-time">${time}</span>
+  </div><div class="msg-body rtext"></div>`;
+  const body=div.querySelector('.msg-body');
+  body.innerHTML=role==='user'?`<p>${esc(content).replace(/\n/g,'<br>')}</p>`:renderMD(content);
+  msgs.appendChild(div);
+  if(scroll) scrollMsgs();
+  return body;
+}
+
+function appendStreamMsg() {
+  const msgs=document.getElementById('msgs');
+  if(!msgs) return null;
+  msgs.querySelector('[style*="text-align:center"]')?.remove();
+  const chat=S.chats.find(c=>c.id===S.activeChatId);
+  const r=ROLES[chat?.role]||ROLES.general;
+  const div=document.createElement('div');
+  div.className='msg'; div.id='stream-msg';
+  div.innerHTML=`<div class="msg-hdr">
+    <div class="avatar agent">${r.icon}</div>
+    <span class="msg-sender">${r.name}</span>
+  </div>
+  <div class="msg-body">
+    <div class="thinking" id="thinking"><div class="dots"><span></span><span></span><span></span></div><span id="thinking-text">Thinking...</span></div>
+    <div class="rtext" id="stream-text"></div>
+    <div id="stream-extra"></div>
+  </div>`;
+  msgs.appendChild(div);
+  scrollMsgs();
+  return div;
+}
+
+async function sendMsg() {
+  const cid = S.activeChatId;
+  if(!cid||S.streamingChats.has(cid)) return;
+  const ta = document.getElementById('msg-input');
+  const msg = ta?.value.trim();
+  if(!msg) return;
+  ta.value=''; ta.style.height='auto';
+  S.streamingChats.add(cid);
+  document.getElementById('send-btn').disabled=true;
+
+  appendMsg('user',msg);
+  const streamDiv = appendStreamMsg();
+  scrollMsgs();
+
+  let fullText='';
+  let launchIdea=null;
+
+  try {
+    const res = await fetch('/api/chat',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({message:msg,chat_id:cid})
+    });
+    const reader=res.body.getReader(); const dec=new TextDecoder(); let buf='';
+    while(true){
+      const {done,value}=await reader.read(); if(done)break;
+      buf+=dec.decode(value,{stream:true});
+      const lines=buf.split('\n'); buf=lines.pop();
+      for(const line of lines){
+        if(!line.startsWith('data: ')) continue;
+        const raw=line.slice(6).trim(); if(raw==='[DONE]') break;
+        try{
+          const chunk=JSON.parse(raw);
+          if(chunk.type==='text'){
+            fullText+=chunk.content;
+            document.getElementById('thinking')?.style&&(document.getElementById('thinking').style.display='none');
+            document.getElementById('stream-text').innerHTML=renderMD(fullText);
+            // Show pipeline suggest banner if flagged
+            if(chunk.suggest_pipeline && chunk.idea){
+              launchIdea=chunk.idea;
+              document.getElementById('stream-extra').innerHTML=`
+                <div class="suggest-banner">
+                  <p>Ready to launch the multi-agent pipeline to build this?</p>
+                  <div class="suggest-actions">
+                    <button class="sb-yes" onclick="launchPipeline('${esc(chunk.idea.replace(/'/g,"\\'"))}')">🚀 Build It</button>
+                    <button class="sb-no" onclick="this.closest('.suggest-banner').remove()">Keep Chatting</button>
+                  </div>
+                </div>`;
+            }
+            scrollMsgs();
+          } else if(chunk.type==='launch_pipeline'){
+            launchIdea=chunk.idea;
+          } else if(chunk.type==='tool_start'){
+            const th=document.getElementById('thinking');
+            if(th){th.style.display='flex';document.getElementById('thinking-text').textContent=`Running ${chunk.tool}...`;}
+          } else if(chunk.type==='tool_result'){
+            document.getElementById('thinking').style.display='none';
+            const ex=document.getElementById('stream-extra');
+            const card=document.createElement('div'); card.className='tool-card';
+            card.innerHTML=`<div class="tool-card-hdr" onclick="this.parentElement.classList.toggle('collapsed')">
+              <span class="tcname">⚙ ${chunk.tool}</span><span class="tcstatus">✓</span><span class="tctog">▾</span>
+            </div><div class="tool-card-body">${esc((chunk.result||'').substring(0,500))}</div>`;
+            ex.appendChild(card); scrollMsgs();
+          }
+        }catch(e){}
+      }
+    }
+  } catch(e) {
+    document.getElementById('stream-text').innerHTML=`<span style="color:var(--rd)">Error: ${e.message}</span>`;
+  }
+
+  streamDiv?.removeAttribute('id');
+
+  // Update chat in sidebar
+  const updatedChat = await api('GET',`/api/chats/${cid}`);
+  const idx=S.chats.findIndex(c=>c.id===cid); if(idx>=0) S.chats[idx]=updatedChat;
+  if(S.activeChatId===cid) document.querySelector('.chat-header-title')&&
+    (document.querySelector('.chat-header-title').textContent=updatedChat.name);
+  renderSidebar();
+
+  S.streamingChats.delete(cid);
+  if(S.activeChatId===cid) document.getElementById('send-btn').disabled=false;
+
+  if(launchIdea) await launchPipeline(launchIdea);
+}
+
+// ── Pipeline (inline in chat) ──────────────────────────────────────────────
+async function launchPipeline(idea) {
+  const msgs=document.getElementById('msgs');
+  if(!msgs) return;
+
+  // Create pipeline block in chat
+  const block=document.createElement('div');
+  block.className='msg'; block.id='pipeline-block';
+  block.innerHTML=`<div class="msg-hdr">
+    <div class="avatar agent" style="background:linear-gradient(135deg,var(--acc),var(--a2))">🚀</div>
+    <span class="msg-sender">Pipeline</span>
+  </div>
+  <div class="msg-body">
+    <div class="pipeline-banner">
+      <div class="pipeline-banner-top">
+        <span class="ptitle">${esc(idea.substring(0,60))}</span>
+        <span class="pstatus" id="pipe-status">starting...</span>
+      </div>
+      <div class="pipeline-body" id="pipe-body">
+        <div class="thinking"><div class="dots"><span></span><span></span><span></span></div><span>Planning...</span></div>
+      </div>
+    </div>
+  </div>`;
+  msgs.appendChild(block); scrollMsgs();
+
+  // Start pipeline
+  const res = await api('POST','/api/pipeline/start',{idea});
+  const runId = res.run_id;
+  S.activePipelineRunId = runId;
+
+  // Stream events
+  const evtSrc = new EventSource(`/api/pipeline/stream/${runId}`);
+  evtSrc.onmessage = (e) => {
+    if(e.data==='[DONE]'){ evtSrc.close(); return; }
+    try{ handlePipelineEvent(JSON.parse(e.data), runId); }catch(ex){}
+  };
+  evtSrc.onerror = () => evtSrc.close();
+
+  // Open workspace panel
+  if(!S.wsOpen) toggleWorkspace();
+  setTimeout(refreshWorkspace, 3000);
+}
+
+let currentStepId = null;
+
+function handlePipelineEvent(ev, runId) {
+  const body=document.getElementById('pipe-body');
+  if(!body) return;
+
+  if(ev.type==='plan_ready'){
+    body.innerHTML='';
+    document.getElementById('pipe-status').textContent=ev.plan?.title||'Running';
+  }
+  else if(ev.type==='agent_start'){
+    currentStepId='step-'+ev.step;
+    const div=document.createElement('div');
+    div.className='step-card'; div.id=currentStepId;
+    div.innerHTML=`<div class="step-hdr">
+      <span class="step-hdr-icon">${ev.icon||'⚡'}</span>
+      <span class="step-hdr-name">${ev.name||ev.agent}</span>
+      <span class="step-badge running" id="sb-${currentStepId}">running</span>
+    </div>
+    <div class="step-body" id="sbody-${currentStepId}">
+      <div class="thinking"><div class="dots"><span></span><span></span><span></span></div><span id="sthink-${currentStepId}">Working...</span></div>
+      <div class="rtext" id="stext-${currentStepId}"></div>
+    </div>`;
+    body.appendChild(div); scrollMsgs();
+  }
+  else if(ev.type==='text'){
+    const el=document.getElementById('stext-'+currentStepId);
+    if(el){
+      document.getElementById('sthink-'+currentStepId)?.parentElement&&
+        (document.getElementById('sthink-'+currentStepId).parentElement.style.display='none');
+      el.innerHTML=renderMD(el.innerHTML.replace(/<[^>]+>/g,'')+ev.content);
+      scrollMsgs();
+    }
+  }
+  else if(ev.type==='tool_result'){
+    const sbody=document.getElementById('sbody-'+currentStepId);
+    if(sbody){
+      const card=document.createElement('div'); card.className='tool-card';
+      card.innerHTML=`<div class="tool-card-hdr" onclick="this.parentElement.classList.toggle('collapsed')">
+        <span class="tcname">⚙ ${ev.tool}</span><span class="tcstatus">✓</span><span class="tctog">▾</span>
+      </div><div class="tool-card-body">${esc((ev.result||'').substring(0,500))}</div>`;
+      sbody.appendChild(card); scrollMsgs();
+      setTimeout(refreshWorkspace, 500);
+    }
+  }
+  else if(ev.type==='agent_done'){
+    const sb=document.getElementById('sb-'+currentStepId);
+    if(sb){sb.className='step-badge done';sb.textContent='done';}
+  }
+  else if(ev.type==='step_pause'){
+    const sbody=document.getElementById('sbody-'+currentStepId);
+    if(sbody){
+      const ctrl=document.createElement('div'); ctrl.className='pause-controls';
+      ctrl.id='pause-'+ev.step;
+      ctrl.innerHTML=`<p>✅ <strong>${ev.name}</strong> finished. Review above, then choose:</p>
+        <textarea class="pause-feedback" id="pfb-${ev.step}" placeholder="Optional feedback for this agent... e.g. 'add dark mode', 'use TypeScript'" rows="2"></textarea>
+        <div class="pause-btns">
+          <button class="pbtn primary" onclick="pipelineContinue('${runId}',${ev.step},'continue')">▶ Continue</button>
+          <button class="pbtn warn" onclick="pipelineContinue('${runId}',${ev.step},'redo')">🔄 Redo with feedback</button>
+          <button class="pbtn danger" onclick="pipelineContinue('${runId}',${ev.step},'skip')">⏭ Skip</button>
+        </div>`;
+      sbody.appendChild(ctrl);
+      const sb=document.getElementById('sb-'+currentStepId);
+      if(sb){sb.className='step-badge paused';sb.textContent='waiting';}
+      scrollMsgs();
+    }
+  }
+  else if(ev.type==='step_redo'){
+    // Remove pause controls and reset badge
+    document.getElementById('pause-'+ev.step)?.remove();
+    const sb=document.getElementById('sb-'+currentStepId);
+    if(sb){sb.className='step-badge running';sb.textContent='running';}
+    const el=document.getElementById('stext-'+currentStepId);
+    if(el) el.innerHTML='';
+  }
+  else if(ev.type==='step_skipped'){
+    const sb=document.getElementById('sb-'+currentStepId);
+    if(sb){sb.className='step-badge skipped';sb.textContent='skipped';}
+    document.getElementById('pause-'+ev.step)?.remove();
+  }
+  else if(ev.type==='pipeline_done'){
+    document.getElementById('pipe-status').textContent='complete';
+    const body2=document.getElementById('pipe-body');
+    if(body2){
+      const done=document.createElement('div'); done.className='done-banner';
+      done.innerHTML=`<div class="di">✅</div><div><strong>Done: ${esc(ev.title||'Complete')}</strong><span>All files saved to workspace</span></div>`;
+      body2.appendChild(done);
+    }
+    refreshWorkspace(); scrollMsgs();
+  }
+}
+
+async function pipelineContinue(runId, step, action) {
+  const feedback = document.getElementById(`pfb-${step}`)?.value.trim()||'';
+  document.getElementById('pause-'+step)?.remove();
+  await api('POST','/api/pipeline/continue',{run_id:runId,action,feedback});
+}
+
+async function cycleRole() {
+  const chat=S.chats.find(c=>c.id===S.activeChatId); if(!chat) return;
+  const keys=Object.keys(ROLES);
+  const next=keys[(keys.indexOf(chat.role)+1)%keys.length];
+  await api('PUT',`/api/chats/${S.activeChatId}`,{role:next});
+  chat.role=next;
+  renderChatView(chat);
+  loadChatHistory(chat);
+}
+
+// ── Workspace ──────────────────────────────────────────────────────────────
+function toggleWorkspace() {
+  S.wsOpen=!S.wsOpen;
+  const panel=document.getElementById('ws-panel');
+  panel.classList.toggle('collapsed',!S.wsOpen);
+  panel.querySelector('.ws-toggle').textContent=S.wsOpen?'▶':'◀';
+  if(S.wsOpen) refreshWorkspace();
+}
+
+async function refreshWorkspace() {
+  if(!S.wsOpen) return;
+  try{
+    const files=await api('GET','/api/workspace');
+    const list=document.getElementById('ws-file-list');
+    if(!list) return;
+    if(!files.length){list.innerHTML=`<div style="padding:12px;font-size:11px;color:var(--t3);text-align:center">Workspace empty</div>`;return;}
+    list.innerHTML=files.map(f=>{
+      const ext=f.name.includes('.')?'.'+f.name.split('.').pop():'';
+      const icon=EXT_ICONS[ext]||'📄';
+      const size=f.size>1024?`${(f.size/1024).toFixed(1)}k`:`${f.size}b`;
+      return `<div class="ws-file ${S.wsActiveFile===f.name?'active':''}" onclick="openWsFile('${esc(f.name)}')">
+        <span class="ws-file-icon">${icon}</span>
+        <span class="ws-file-name">${esc(f.name)}</span>
+        <span class="ws-file-size">${size}</span>
+      </div>`;
+    }).join('');
+  }catch(e){}
+}
+
+async function openWsFile(name) {
+  S.wsActiveFile=name;
+  document.getElementById('ws-file-list').style.display='none';
+  const editor=document.getElementById('ws-editor');
+  editor.classList.add('show');
+  document.getElementById('ws-editor-file').textContent=name;
+  try{
+    const r=await api('POST','/api/workspace/read',{filename:name});
+    document.getElementById('ws-code-area').value=r.content||'';
+  }catch(e){}
+  refreshWorkspace();
+}
+
+function closeEditor() {
+  S.wsActiveFile=null;
+  document.getElementById('ws-editor').classList.remove('show');
+  document.getElementById('ws-file-list').style.display='block';
+  refreshWorkspace();
+}
+
+async function saveFile() {
+  if(!S.wsActiveFile) return;
+  const content=document.getElementById('ws-code-area').value;
+  await api('POST','/api/workspace/write',{filename:S.wsActiveFile,content});
+  refreshWorkspace();
+}
+
+async function patchFile() {
+  if(!S.wsActiveFile) return;
+  const instruction=document.getElementById('ws-patch-text').value.trim();
+  if(!instruction) return;
+  document.getElementById('ws-patch-text').value='';
+  document.getElementById('ws-patch-text').placeholder='AI is patching...';
+
+  const res=await fetch('/api/workspace/patch',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({filename:S.wsActiveFile,instruction})
+  });
+  const reader=res.body.getReader(); const dec=new TextDecoder(); let buf='';
+  while(true){
+    const {done,value}=await reader.read(); if(done) break;
+    buf+=dec.decode(value,{stream:true});
+  }
+  // Reload file
+  const r=await api('POST','/api/workspace/read',{filename:S.wsActiveFile});
+  document.getElementById('ws-code-area').value=r.content||'';
+  document.getElementById('ws-patch-text').placeholder='Describe a change... e.g. "add dark mode toggle"';
+}
+
+async function createDoc(type) {
+  const filename=prompt(`Filename for ${type.toUpperCase()} (without extension):`);
+  if(!filename) return;
+  const chat=S.chats.find(c=>c.id===S.activeChatId);
+  const prompt2=`Create a ${type.toUpperCase()} document called "${filename}.${type}" in workspace/. Make it professional with sample content.`;
+  // Send as chat message
+  const ta=document.getElementById('msg-input');
+  if(ta){ ta.value=prompt2; sendMsg(); }
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function scrollMsgs(){const m=document.getElementById('chat-msgs');if(m) m.scrollTop=m.scrollHeight;}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');}));
+
+function renderMD(text) {
+  let h=text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  h=h.replace(/```(\w+)?\n([\s\S]*?)```/g,(_,lang,code)=>`<div class="code-blk">
+    <div class="code-hdr"><span class="code-lang">${lang||'code'}</span><button class="code-copy" onclick="copyCode(this)">Copy</button></div>
+    <pre><code>${code.trimEnd()}</code></pre></div>`);
+  h=h.replace(/`([^`\n]+)`/g,'<code>$1</code>');
+  h=h.replace(/\*\*\*(.+?)\*\*\*/g,'<strong><em>$1</em></strong>');
+  h=h.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+  h=h.replace(/^### (.+)$/gm,'<h3>$1</h3>');
+  h=h.replace(/^## (.+)$/gm,'<h2>$1</h2>');
+  h=h.replace(/^# (.+)$/gm,'<h1>$1</h1>');
+  h=h.replace(/^[-*] (.+)$/gm,'<li>$1</li>');
+  h=h.replace(/(<li>[\s\S]*?<\/li>)/g,'<ul>$1</ul>');
+  return h.split(/\n\n+/).map(p=>{
+    p=p.trim(); if(!p) return '';
+    if(p.match(/^<(h[123]|ul|div|pre)/)) return p;
+    return '<p>'+p.replace(/\n/g,'<br>')+'</p>';
+  }).join('\n');
+}
+
+function copyCode(btn){
+  navigator.clipboard.writeText(btn.closest('.code-blk').querySelector('code').textContent)
+    .then(()=>{btn.textContent='Copied!';setTimeout(()=>btn.textContent='Copy',2000);});
+}
+
+init();
+</script>
+</body>
+</html>

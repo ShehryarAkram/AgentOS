@@ -1,0 +1,14 @@
+flask-cors
+requests
+python-dotenv
+beautifulsoup4
+pdfplumber
+anthropic
+openai
+gunicorn
+gevent
+python-docx
+openpyxl
+python-pptx
+reportlab
+pillow

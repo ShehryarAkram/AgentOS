@@ -1,0 +1,15 @@
+{
+  "role_assignments": {
+    "router":     "qwen2.5:1.5b",
+    "logic":      "gemma4:e4b",
+    "coder":      "qwen2.5-coder:7b",
+    "researcher": "qwen2.5:7b",
+    "reviewer":   "qwen2.5:7b"
+  },
+  "notes": {
+    "router": "fastest, always loaded, decides plan",
+    "logic": "best reasoning, plans the actual project",
+    "coder": "specialist, writes real code",
+    "reviewer": "100% benchmark, reviews and fixes"
+  }
+}
